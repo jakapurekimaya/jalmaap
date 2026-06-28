@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JalMaap — Digital Water Footprint Calculator</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Crimson+Pro:ital,wght@0,300;0,600;1,300&display=swap');
+
+  :root {
+    --water-deep: #0a2a3d;
+    --water-mid: #0e4d6e;
+    --water-bright: #1a8fbe;
+    --water-light: #a8ddf0;
+    --drop: #38c6f4;
+    --earth: #c46b2d;
+    --earth-light: #f0d9c6;
+    --white: #f4f8fb;
+    --text: #0a2a3d;
+    --muted: #4a7a96;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Space Grotesk', sans-serif;
+    background: var(--water-deep);
+    color: var(--white);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* RIPPLE BACKGROUND */
+  body::before {
+    content: '';
+    position: fixed;
+    top: -50%;
+    left: -50%;
+    width: 200%;
+    height: 200%;
+    background: radial-gradient(ellipse at 30% 40%, rgba(26,143,190,0.15) 0%, transparent 50%),
+                radial-gradient(ellipse at 70% 80%, rgba(56,198,244,0.08) 0%, transparent 40%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container { max-width: 720px; margin: 0 auto; padding: 0 20px; position: relative; z-index: 1; }
+
+  /* HERO */
+  .hero {
+    text-align: center;
+    padding: 60px 20px 40px;
+  }
+
+  .drop-icon {
+    width: 64px;
+    height: 64px;
+    margin: 0 auto 24px;
+    position: relative;
+  }
+
+  .drop-icon svg { width: 100%; height: 100%; }
+
+  .logo-tag {
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--drop);
+    margin-bottom: 12px;
+    font-weight: 500;
+  }
+
+  h1 {
+    font-family: 'Crimson Pro', serif;
+    font-size: clamp(2.2rem, 6vw, 3.2rem);
+    font-weight: 300;
+    line-height: 1.15;
+    color: var(--white);
+    margin-bottom: 12px;
+  }
+
+  h1 em {
+    font-style: italic;
+    color: var(--drop);
+  }
+
+  .hero-sub {
+    font-size: 15px;
+    color: var(--water-light);
+    max-width: 420px;
+    margin: 0 auto 36px;
+    line-height: 1.6;
+    font-weight: 300;
+  }
+
+  /* STAT STRIP */
+  .stat-strip {
+    display: flex;
+    gap: 1px;
+    background: rgba(56,198,244,0.15);
+    border-radius: 12px;
+    overflow: hidden;
+    margin-bottom: 48px;
+  }
+
+  .stat {
+    flex: 1;
+    padding: 16px 12px;
+    background: rgba(10,42,61,0.7);
+    text-align: center;
+    backdrop-filter: blur(8px);
+  }
+
+  .stat-num {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--drop);
+    display: block;
+  }
+
+  .stat-label {
+    font-size: 10px;
+    color: var(--water-light);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-top: 2px;
+  }
+
+  /* FORM SECTION */
+  .section-label {
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--drop);
+    margin-bottom: 20px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .section-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: rgba(56,198,244,0.2);
+  }
+
+  .activity-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin-bottom: 36px;
+  }
+
+  .activity-card {
+    background: rgba(14,77,110,0.3);
+    border: 1px solid rgba(56,198,244,0.12);
+    border-radius: 14px;
+    padding: 18px 20px;
+    transition: border-color 0.2s;
+  }
+
+  .activity-card:hover { border-color: rgba(56,198,244,0.35); }
+
+  .activity-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+
+  .activity-name {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--white);
+  }
+
+  .activity-icon { font-size: 20px; }
+
+  .activity-value {
+    font-size: 13px;
+    color: var(--drop);
+    font-weight: 600;
+    min-width: 60px;
+    text-align: right;
+  }
+
+  .activity-meta {
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 10px;
+    font-weight: 400;
+  }
+
+  input[type="range"] {
+    width: 100%;
+    -webkit-appearance: none;
+    height: 4px;
+    border-radius: 2px;
+    background: rgba(56,198,244,0.15);
+    outline: none;
+    cursor: pointer;
+  }
+
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--drop);
+    box-shadow: 0 0 10px rgba(56,198,244,0.5);
+    cursor: pointer;
+    transition: transform 0.15s;
+  }
+
+  input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.2); }
+
+  /* CALCULATE BUTTON */
+  .calc-btn {
+    width: 100%;
+    padding: 18px;
+    background: var(--drop);
+    color: var(--water-deep);
+    border: none;
+    border-radius: 14px;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    letter-spacing: 0.05em;
+    transition: all 0.2s;
+    margin-bottom: 48px;
+  }
+
+  .calc-btn:hover {
+    background: var(--white);
+    transform: translateY(-1px);
+    box-shadow: 0 8px 30px rgba(56,198,244,0.3);
+  }
+
+  /* RESULTS */
+  .results { display: none; }
+  .results.visible { display: block; }
+
+  .result-hero {
+    text-align: center;
+    padding: 40px 20px;
+    background: rgba(14,77,110,0.25);
+    border: 1px solid rgba(56,198,244,0.2);
+    border-radius: 20px;
+    margin-bottom: 20px;
+  }
+
+  .result-water {
+    font-family: 'Crimson Pro', serif;
+    font-size: clamp(3rem, 10vw, 5rem);
+    font-weight: 600;
+    color: var(--drop);
+    line-height: 1;
+    display: block;
+  }
+
+  .result-unit {
+    font-size: 13px;
+    color: var(--water-light);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    margin-top: 4px;
+    margin-bottom: 16px;
+    display: block;
+  }
+
+  .result-equiv {
+    font-size: 15px;
+    color: var(--earth-light);
+    font-style: italic;
+    font-family: 'Crimson Pro', serif;
+    font-weight: 300;
+  }
+
+  .result-cards {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-bottom: 28px;
+  }
+
+  .result-card {
+    background: rgba(14,77,110,0.3);
+    border: 1px solid rgba(56,198,244,0.12);
+    border-radius: 14px;
+    padding: 20px 16px;
+    text-align: center;
+  }
+
+  .result-card-val {
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--white);
+    display: block;
+    margin-bottom: 4px;
+  }
+
+  .result-card-val.carbon { color: var(--earth); }
+
+  .result-card-label {
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+
+  /* BREAKDOWN */
+  .breakdown {
+    background: rgba(10,42,61,0.6);
+    border: 1px solid rgba(56,198,244,0.1);
+    border-radius: 16px;
+    padding: 24px;
+    margin-bottom: 24px;
+  }
+
+  .breakdown-title {
+    font-size: 12px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--drop);
+    margin-bottom: 18px;
+    font-weight: 600;
+  }
+
+  .breakdown-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 0;
+    border-bottom: 1px solid rgba(56,198,244,0.07);
+    font-size: 13px;
+  }
+
+  .breakdown-row:last-child { border-bottom: none; }
+
+  .breakdown-activity {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--water-light);
+  }
+
+  .breakdown-bar-wrap {
+    flex: 1;
+    margin: 0 14px;
+    height: 4px;
+    background: rgba(56,198,244,0.1);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .breakdown-bar {
+    height: 100%;
+    background: var(--drop);
+    border-radius: 2px;
+    transition: width 1s ease;
+  }
+
+  .breakdown-val {
+    color: var(--white);
+    font-weight: 600;
+    font-size: 12px;
+    min-width: 50px;
+    text-align: right;
+  }
+
+  /* TIPS */
+  .tips {
+    background: rgba(196,107,45,0.1);
+    border: 1px solid rgba(196,107,45,0.25);
+    border-radius: 16px;
+    padding: 24px;
+    margin-bottom: 24px;
+  }
+
+  .tips-title {
+    font-size: 12px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--earth);
+    margin-bottom: 16px;
+    font-weight: 600;
+  }
+
+  .tip-item {
+    display: flex;
+    gap: 12px;
+    padding: 10px 0;
+    font-size: 13px;
+    color: var(--earth-light);
+    line-height: 1.5;
+    border-bottom: 1px solid rgba(196,107,45,0.1);
+  }
+
+  .tip-item:last-child { border-bottom: none; }
+  .tip-dot { color: var(--earth); margin-top: 2px; flex-shrink: 0; }
+
+  /* RATING */
+  .rating-box {
+    text-align: center;
+    padding: 28px;
+    border-radius: 16px;
+    margin-bottom: 36px;
+  }
+
+  .rating-box.good { background: rgba(56,198,244,0.08); border: 1px solid rgba(56,198,244,0.2); }
+  .rating-box.moderate { background: rgba(255,180,50,0.08); border: 1px solid rgba(255,180,50,0.25); }
+  .rating-box.high { background: rgba(255,80,80,0.08); border: 1px solid rgba(255,80,80,0.25); }
+
+  .rating-emoji { font-size: 40px; margin-bottom: 10px; display: block; }
+  .rating-label { font-size: 18px; font-weight: 700; margin-bottom: 6px; }
+  .rating-box.good .rating-label { color: var(--drop); }
+  .rating-box.moderate .rating-label { color: #ffb432; }
+  .rating-box.high .rating-label { color: #ff5050; }
+  .rating-desc { font-size: 13px; color: var(--water-light); line-height: 1.5; }
+
+  .reset-btn {
+    width: 100%;
+    padding: 14px;
+    background: transparent;
+    color: var(--drop);
+    border: 1px solid rgba(56,198,244,0.3);
+    border-radius: 14px;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    margin-bottom: 60px;
+    transition: all 0.2s;
+  }
+
+  .reset-btn:hover { background: rgba(56,198,244,0.08); }
+
+  /* FOOTER */
+  footer {
+    text-align: center;
+    padding: 20px;
+    font-size: 11px;
+    color: var(--muted);
+    border-top: 1px solid rgba(56,198,244,0.08);
+    margin-top: 20px;
+  }
+
+  .wave-divider {
+    text-align: center;
+    color: rgba(56,198,244,0.2);
+    font-size: 24px;
+    letter-spacing: 4px;
+    margin: 32px 0;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <!-- HERO -->
+  <div class="hero">
+    <div class="drop-icon">
+      <svg viewBox="0 0 64 64" fill="none">
+        <path d="M32 8 C32 8 12 28 12 40 C12 51.05 21.0 60 32 60 C43.0 60 52 51.05 52 40 C52 28 32 8 32 8Z" fill="rgba(56,198,244,0.2)" stroke="#38c6f4" stroke-width="1.5"/>
+        <path d="M24 42 C24 38 28 35 32 35" stroke="rgba(56,198,244,0.5)" stroke-width="1.5" stroke-linecap="round"/>
+        <circle cx="32" cy="8" r="2" fill="#38c6f4" opacity="0.6">
+          <animate attributeName="cy" values="8;4;8" dur="2s" repeatCount="indefinite"/>
+          <animate attributeName="opacity" values="0.6;0;0.6" dur="2s" repeatCount="indefinite"/>
+        </circle>
+      </svg>
+    </div>
+    <p class="logo-tag">JalMaap · जलमाप</p>
+    <h1>Every click<br><em>costs water.</em></h1>
+    <p class="hero-sub">India's data centers consume billions of litres of freshwater to run your internet. See your hidden digital water footprint.</p>
+
+    <div class="stat-strip">
+      <div class="stat">
+        <span class="stat-num">17B</span>
+        <span class="stat-label">Gallons / year</span>
+      </div>
+      <div class="stat">
+        <span class="stat-num">0.5L</span>
+        <span class="stat-label">Per AI query</span>
+      </div>
+      <div class="stat">
+        <span class="stat-num">5M</span>
+        <span class="stat-label">Gallons/day per center</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- FORM -->
+  <div id="form-section">
+    <p class="section-label">Your Daily Digital Activities</p>
+
+    <div class="activity-grid">
+
+      <div class="activity-card">
+        <div class="activity-header">
+          <div class="activity-name"><span class="activity-icon">📺</span> Video Streaming</div>
+          <div class="activity-value" id="val-streaming">1 hr</div>
+        </div>
+        <div class="activity-meta">Netflix, YouTube, Hotstar — HD quality</div>
+        <input type="range" id="streaming" min="0" max="8" value="1" step="0.5" oninput="updateVal('streaming', this.value, 'hr')">
+      </div>
+
+      <div class="activity-card">
+        <div class="activity-header">
+          <div class="activity-name"><span class="activity-icon">🤖</span> AI Tool Queries</div>
+          <div class="activity-value" id="val-ai">10 queries</div>
+        </div>
+        <div class="activity-meta">ChatGPT, Gemini, Claude — per query</div>
+        <input type="range" id="ai" min="0" max="100" value="10" step="5" oninput="updateVal('ai', this.value, 'queries')">
+      </div>
+
+      <div class="activity-card">
+        <div class="activity-header">
+          <div class="activity-name"><span class="activity-icon">📹</span> Video Calls</div>
+          <div class="activity-value" id="val-videocall">1 hr</div>
+        </div>
+        <div class="activity-meta">Zoom, Google Meet, Teams</div>
+        <input type="range" id="videocall" min="0" max="8" value="1" step="0.5" oninput="updateVal('videocall', this.value, 'hr')">
+      </div>
+
+      <div class="activity-card">
+        <div class="activity-header">
+          <div class="activity-name"><span class="activity-icon">📧</span> Emails Sent</div>
+          <div class="activity-value" id="val-email">20 emails</div>
+        </div>
+        <div class="activity-meta">Including attachments and replies</div>
+        <input type="range" id="email" min="0" max="200" value="20" step="5" oninput="updateVal('email', this.value, 'emails')">
+      </div>
+
+      <div class="activity-card">
+        <div class="activity-header">
+          <div class="activity-name"><span class="activity-icon">☁️</span> Cloud Storage</div>
+          <div class="activity-value" id="val-cloud">5 GB</div>
+        </div>
+        <div class="activity-meta">Google Drive, iCloud, OneDrive — monthly use</div>
+        <input type="range" id="cloud" min="0" max="100" value="5" step="1" oninput="updateVal('cloud', this.value, 'GB')">
+      </div>
+
+      <div class="activity-card">
+        <div class="activity-header">
+          <div class="activity-name"><span class="activity-icon">🎮</span> Online Gaming</div>
+          <div class="activity-value" id="val-gaming">0 hr</div>
+        </div>
+        <div class="activity-meta">Multiplayer, cloud gaming sessions</div>
+        <input type="range" id="gaming" min="0" max="8" value="0" step="0.5" oninput="updateVal('gaming', this.value, 'hr')">
+      </div>
+
+      <div class="activity-card">
+        <div class="activity-header">
+          <div class="activity-name"><span class="activity-icon">🎵</span> Music Streaming</div>
+          <div class="activity-value" id="val-music">2 hr</div>
+        </div>
+        <div class="activity-meta">Spotify, JioSaavn, Apple Music</div>
+        <input type="range" id="music" min="0" max="12" value="2" step="0.5" oninput="updateVal('music', this.value, 'hr')">
+      </div>
+
+    </div>
+
+    <button class="calc-btn" onclick="calculate()">💧 Calculate My Water Footprint</button>
+  </div>
+
+  <!-- RESULTS -->
+  <div class="results" id="results">
+
+    <p class="section-label">Your Daily Footprint</p>
+
+    <div class="result-hero">
+      <span class="result-water" id="result-water">0</span>
+      <span class="result-unit">Litres of water consumed today</span>
+      <span class="result-equiv" id="result-equiv"></span>
+    </div>
+
+    <div class="result-cards">
+      <div class="result-card">
+        <span class="result-card-val" id="result-carbon">0</span>
+        <span class="result-card-label">Grams CO₂ emitted</span>
+      </div>
+      <div class="result-card">
+        <span class="result-card-val" id="result-monthly">0</span>
+        <span class="result-card-label">Litres this month</span>
+      </div>
+    </div>
+
+    <div class="rating-box" id="rating-box">
+      <span class="rating-emoji" id="rating-emoji">💧</span>
+      <div class="rating-label" id="rating-label">—</div>
+      <div class="rating-desc" id="rating-desc">—</div>
+    </div>
+
+    <div class="breakdown">
+      <div class="breakdown-title">Activity Breakdown</div>
+      <div id="breakdown-rows"></div>
+    </div>
+
+    <div class="tips">
+      <div class="tips-title">💡 Ways to Reduce Your Footprint</div>
+      <div id="tips-list"></div>
+    </div>
+
+    <div class="wave-divider">~ ~ ~ ~ ~</div>
+
+    <button class="reset-btn" onclick="reset()">↩ Recalculate</button>
+  </div>
+
+</div>
+
+<footer>
+  JalMaap · जलमाप &nbsp;|&nbsp; Built for DHARTI Track · Build for Good Hackathon 2026<br>
+  <span style="color:rgba(56,198,244,0.4); margin-top:4px; display:block;">Data centers consume 17B+ gallons/year. Awareness is the first step.</span>
+</footer>
+
+<script>
+  // Water (litres) and carbon (grams CO2) per unit
+  const factors = {
+    streaming:  { water: 0.5,  carbon: 36,   unit: 'hr',      label: 'Video Streaming',  icon: '📺' },
+    ai:         { water: 0.5,  carbon: 10,   unit: 'queries', label: 'AI Queries',        icon: '🤖' },
+    videocall:  { water: 1.2,  carbon: 157,  unit: 'hr',      label: 'Video Calls',       icon: '📹' },
+    email:      { water: 0.05, carbon: 4,    unit: 'emails',  label: 'Emails',            icon: '📧' },
+    cloud:      { water: 0.3,  carbon: 3,    unit: 'GB',      label: 'Cloud Storage',     icon: '☁️' },
+    gaming:     { water: 0.8,  carbon: 90,   unit: 'hr',      label: 'Online Gaming',     icon: '🎮' },
+    music:      { water: 0.07, carbon: 8,    unit: 'hr',      label: 'Music Streaming',   icon: '🎵' },
+  };
+
+  const tips = {
+    streaming: '📺 Stream in SD instead of HD — cuts water use by 70% per hour.',
+    ai:        '🤖 Batch your AI queries — fewer, more detailed prompts save significant water.',
+    videocall: '📹 Turn off your camera during calls when not needed — saves up to 96% data.',
+    email:     '📧 Unsubscribe from newsletters — each unread email still uses server water.',
+    cloud:     '☁️ Delete unused files from cloud — storage servers run 24/7 even for old files.',
+    gaming:    '🎮 Play offline modes when possible — online gaming uses constant server resources.',
+    music:     '🎵 Download playlists for offline listening — streaming uses water each session.',
+  };
+
+  function updateVal(id, val, unit) {
+    document.getElementById('val-' + id).textContent = val + ' ' + unit;
+  }
+
+  function calculate() {
+    let totalWater = 0;
+    let totalCarbon = 0;
+    const breakdown = [];
+
+    for (const [key, f] of Object.entries(factors)) {
+      const val = parseFloat(document.getElementById(key).value);
+      const water = val * f.water;
+      const carbon = val * f.carbon;
+      totalWater += water;
+      totalCarbon += carbon;
+      if (val > 0) breakdown.push({ key, label: f.label, icon: f.icon, water, carbon, val, unit: f.unit });
+    }
+
+    // Sort by water use
+    breakdown.sort((a, b) => b.water - a.water);
+    const maxWater = breakdown[0]?.water || 1;
+
+    // Results
+    document.getElementById('result-water').textContent = totalWater.toFixed(1);
+    document.getElementById('result-carbon').textContent = Math.round(totalCarbon) + 'g';
+    document.getElementById('result-monthly').textContent = Math.round(totalWater * 30) + 'L';
+
+    // Equivalent
+    const families = (totalWater / 15).toFixed(1);
+    document.getElementById('result-equiv').textContent =
+      `That's drinking water for ${families} people for a day`;
+
+    // Rating
+    const ratingBox = document.getElementById('rating-box');
+    ratingBox.className = 'rating-box';
+    if (totalWater < 5) {
+      ratingBox.classList.add('good');
+      document.getElementById('rating-emoji').textContent = '🌱';
+      document.getElementById('rating-label').textContent = 'Low Footprint';
+      document.getElementById('rating-desc').textContent = 'Your digital habits are relatively water-efficient. Share this with friends to spread awareness!';
+    } else if (totalWater < 15) {
+      ratingBox.classList.add('moderate');
+      document.getElementById('rating-emoji').textContent = '⚠️';
+      document.getElementById('rating-label').textContent = 'Moderate Footprint';
+      document.getElementById('rating-desc').textContent = 'You\'re close to the average Indian internet user. Small habit changes can make a big difference.';
+    } else {
+      ratingBox.classList.add('high');
+      document.getElementById('rating-emoji').textContent = '🚨';
+      document.getElementById('rating-label').textContent = 'High Footprint';
+      document.getElementById('rating-desc').textContent = 'Your digital usage is consuming significant freshwater. India\'s data centers are already under stress — your choices matter.';
+    }
+
+    // Breakdown rows
+    const rowsEl = document.getElementById('breakdown-rows');
+    rowsEl.innerHTML = breakdown.map(b => `
+      <div class="breakdown-row">
+        <div class="breakdown-activity">${b.icon} ${b.label}</div>
+        <div class="breakdown-bar-wrap">
+          <div class="breakdown-bar" style="width:${Math.round((b.water/maxWater)*100)}%"></div>
+        </div>
+        <div class="breakdown-val">${b.water.toFixed(2)}L</div>
+      </div>
+    `).join('');
+
+    // Tips for top 3 activities
+    const tipsEl = document.getElementById('tips-list');
+    tipsEl.innerHTML = breakdown.slice(0, 4).map(b => `
+      <div class="tip-item">
+        <span class="tip-dot">→</span>
+        <span>${tips[b.key]}</span>
+      </div>
+    `).join('');
+
+    // Show results
+    document.getElementById('form-section').style.display = 'none';
+    document.getElementById('results').classList.add('visible');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function reset() {
+    document.getElementById('form-section').style.display = 'block';
+    document.getElementById('results').classList.remove('visible');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+</script>
+</body>
+</html>
